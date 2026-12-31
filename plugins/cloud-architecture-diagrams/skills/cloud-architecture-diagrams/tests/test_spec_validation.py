@@ -187,3 +187,67 @@ def test_cli_validate_bad_spec_exit_code_stderr_and_empty_stdout(tmp_path):
     assert res.returncode == 1
     assert res.stderr.splitlines()[0] == "Spec validation failed:"
     assert res.stdout == ""
+
+
+# --- non-array zones, edges and badges (issue #10) ---
+
+COLLECTION_KEYS = ["zones", "edges", "badges"]
+NON_ARRAYS = [None, False, 0, "", {}, "x"]
+
+
+def _base_spec(**extra):
+    return {"nodes": [_node("a")], **extra}
+
+
+@pytest.mark.parametrize("value", NON_ARRAYS, ids=repr)
+@pytest.mark.parametrize("key", COLLECTION_KEYS)
+def test_non_array_collection_flagged(key, value):
+    assert f"'{key}' must be an array" in spec_schema.validate(_base_spec(**{key: value}))
+
+
+@pytest.mark.parametrize("value", [None, {}], ids=repr)
+@pytest.mark.parametrize("key", COLLECTION_KEYS)
+def test_non_array_collection_is_the_only_error(key, value):
+    errors = spec_schema.validate(_base_spec(**{key: value}))
+    assert errors == [f"'{key}' must be an array"]
+
+
+def test_all_collections_null_reports_each_in_order():
+    errors = spec_schema.validate(_base_spec(zones=None, edges=None, badges=None))
+    assert errors == [
+        "'zones' must be an array",
+        "'edges' must be an array",
+        "'badges' must be an array",
+    ]
+
+
+def test_missing_collections_are_valid():
+    assert spec_schema.validate(_base_spec()) == []
+
+
+def test_empty_array_collections_are_valid(tmp_path):
+    spec = _base_spec(zones=[], edges=[], badges=[])
+    assert spec_schema.validate(spec) == []
+    assert _validate_spec(spec, tmp_path).returncode == 0
+
+
+@pytest.mark.parametrize("key", COLLECTION_KEYS)
+def test_non_object_item_keeps_per_item_error(key):
+    assert spec_schema.validate(_base_spec(**{key: [1]})) == [f"{key}[0]: must be an object"]
+
+
+def test_null_nodes_keeps_missing_message():
+    assert spec_schema.validate({"nodes": None}) == ["spec is missing required 'nodes' array"]
+
+
+@pytest.mark.parametrize("value", [None, {}], ids=repr)
+@pytest.mark.parametrize("key", COLLECTION_KEYS)
+def test_cli_validate_non_array_collection_fails_cleanly(key, value, tmp_path):
+    res = _validate_spec(_base_spec(**{key: value}), tmp_path)
+    assert res.returncode == 1
+    assert res.stdout == ""
+    assert "Traceback" not in res.stderr
+    assert res.stderr.splitlines() == [
+        "Spec validation failed:",
+        f"  '{key}' must be an array",
+    ]

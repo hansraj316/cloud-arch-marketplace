@@ -127,7 +127,7 @@ def validate(spec: Any, *, require_coords: bool = False) -> list[str]:
 
     # Zones (optional).
     zones = spec.get("zones", [])
-    if zones and not isinstance(zones, list):
+    if not isinstance(zones, list):
         errors.append("'zones' must be an array")
         zones = []
     for i, z in enumerate(zones):
@@ -141,7 +141,7 @@ def validate(spec: Any, *, require_coords: bool = False) -> list[str]:
 
     # Edges (optional) — the key reliability fix: dangling endpoints.
     edges = spec.get("edges", [])
-    if edges and not isinstance(edges, list):
+    if not isinstance(edges, list):
         errors.append("'edges' must be an array")
         edges = []
     valid_dirs = {"to", "from", "both"}
@@ -167,7 +167,7 @@ def validate(spec: Any, *, require_coords: bool = False) -> list[str]:
 
     # Badges (optional).
     badges = spec.get("badges", [])
-    if badges and not isinstance(badges, list):
+    if not isinstance(badges, list):
         errors.append("'badges' must be an array")
         badges = []
     for i, b in enumerate(badges):
