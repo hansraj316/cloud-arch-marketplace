@@ -480,6 +480,9 @@ def to_excalidraw(prims: list[dict]) -> str:
             els.append(e)
             if p.get("label"):
                 mid = pts[len(pts) // 2]
+                if len(pts) == 2:  # straight arrow: no bend to sit on, so use the middle
+                    (ax, ay), (bx, by) = pts
+                    mid = [(ax + bx) / 2, (ay + by) / 2]
                 size = 12
                 w = max(8, len(p["label"]) * size * 0.55)
                 t = _ex_base("text", mid[0] - w / 2, mid[1] - 18, w, size * 1.25)
